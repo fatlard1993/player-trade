@@ -51,6 +51,8 @@ public class PlayerTrade implements ModInitializer {
         this.registerDisconnectHandler();
         this.registerDeathHandler();
         this.registerTipIntegration();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
+            server -> TradeManager.getInstance().forgetAll());
         // Once a second: a trade with somebody whose things are now on loan is called off.
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 20 == 0) TradeManager.getInstance().cancelLoaned(server);

@@ -504,6 +504,19 @@ public class TradeManager {
         this.pendingRequests.entrySet().removeIf(entry -> entry.getValue().isExpired());
     }
 
+    /**
+     * Everything held for anybody, for a server that is stopping. Each trade has already been
+     * called off and handed back as its players left; what remains is requests and the server's
+     * unanswered offers, which belong to this world and not to the next one singleplayer opens.
+     */
+    public void forgetAll() {
+        this.activeTrades.clear();
+        this.playerToSession.clear();
+        this.pendingRequests.clear();
+        this.pendingServerItems.clear();
+        this.lastRequestSent.clear();
+    }
+
     public void sendServerTradeRequest(ServerPlayer target, List<ItemStack> items) {
         UUID targetId = target.getUUID();
         if (!this.isInTrade(targetId)) {
