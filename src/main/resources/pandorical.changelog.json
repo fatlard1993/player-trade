@@ -3,6 +3,10 @@
 		"Trade items with another player without the risk of a drop-and-grab. Both sides watch the offer build, and nothing changes hands until both accept."
 	],
 	"versions": {
+		"1.3.2": [
+			"Trade requests and the server's unanswered offers are forgotten when the server stops, so the next world opened in the same game does not inherit them.",
+			"A mod menu icon: Steve and Alex reaching to each other with an emerald and a diamond, a green check over them."
+		],
 		"1.3.1": [
 			"Describes itself in one short line of what it adds."
 		],
