@@ -4,7 +4,7 @@ A Fabric mod that lets players trade items with each other safely, without the r
 
 ## Features
 
-- **Player-to-player trading**: shift-right-click another player to send a trade request; a clickable chat prompt lets them accept, for thirty seconds. With [Couch Controls](https://github.com/fatlard1993/couch-controls), a player on a controller is told which button opens the chat to answer it
+- **Player-to-player trading**: shift-right-click another player to send a trade request; it waits in their notice tray for thirty seconds with Accept and Decline on it, and the one who asked is told if it is declined
 - **Shift-clicking back accepts**: offering a trade to somebody who has just offered you one starts the trade rather than sending a second request. Two people reaching for each other at once is the ordinary way this happens, and both waiting on an offer the other already made is nobody's idea of a handshake
 - **Synced trade screen**: nine slots for what you give and nine showing what the other player offers, updated live as slots change
 - **Mutual acceptance required**: items only change hands once both sides accept; pressing Accept again takes it back, and any change to either offer takes both acceptances back
@@ -23,7 +23,7 @@ With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at
 
 ## Pandorical
 
-Player Trade goes on the server only, and **Pandorical is required there and on every player's client**: Pandorical draws the trade screen. A request between two players is not sent unless both have it; the one asking is told in chat which of them is missing it. A player without it who accepts a server trade is told the same.
+Player Trade goes on the server only, and **Pandorical is required there and on every player's client**: Pandorical draws the trade screen and the notice tray a request waits in. A request between two players is not sent unless both have it; the one asking is told in chat which of them is missing it. A player without it who accepts a server trade is told the same.
 
 ## Development
 
