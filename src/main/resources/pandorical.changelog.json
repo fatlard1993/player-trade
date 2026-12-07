@@ -3,6 +3,10 @@
 		"Trade items with another player without the risk of a drop-and-grab. Both sides watch the offer build, and nothing changes hands until both accept."
 	],
 	"versions": {
+		"1.3.4": [
+			"Golems, NPCs and demo guides hand things over on the trade screen.",
+			"Needs Pandorical 15.45.1, for the trade hook it provides."
+		],
 		"1.3.3": [
 			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
 		],
