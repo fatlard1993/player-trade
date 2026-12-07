@@ -51,6 +51,7 @@ public class PlayerTrade implements ModInitializer {
         this.registerDisconnectHandler();
         this.registerDeathHandler();
         this.registerTipIntegration();
+        justfatlard.player_trade.integration.WorkerTrades.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
             server -> TradeManager.getInstance().forgetAll());
         // Once a second: a trade with somebody whose things are now on loan is called off.

@@ -46,7 +46,7 @@ public class TradeManager {
      * Whether this player's game can show the trade screen. A session with somebody who cannot
      * would leave them both "in a trade" that nobody can see or finish.
      */
-    private static boolean canShow(ServerPlayer player) {
+    static boolean canShow(ServerPlayer player) {
         return justfatlard.pandorical.api.PandoricalApi.hasCapability(player, "screens");
     }
 
@@ -379,9 +379,10 @@ public class TradeManager {
         }
         if (session.isServerTrade()) {
             // Server trades: only player1 is a real player. Tear down and return its escrow
-            // directly (normally empty, since the player's own slots are read-only in a gift trade).
+            // directly (empty in a gift, whose slots are read-only; what was put in to pay a worker).
             this.endSession(session);
             session.returnItemsToPlayer(player);
+            session.settle(null);
             return;
         }
         // Player-to-player trade: tear down mappings first so no further action re-enters.
@@ -510,6 +511,8 @@ public class TradeManager {
      * unanswered offers, which belong to this world and not to the next one singleplayer opens.
      */
     public void forgetAll() {
+        // A worker's offer still open gives its worker back what it offered.
+        for (TradeSession session : List.copyOf(this.activeTrades.values())) session.settle(null);
         this.activeTrades.clear();
         this.playerToSession.clear();
         this.pendingRequests.clear();
@@ -578,17 +581,29 @@ public class TradeManager {
             if (player == null) {
                 this.cancelServerTrade(playerId, server);
                 return false;
-            } else if (!this.canReceiveItems(player, session.getOtherPlayerOffer(player.getUUID()))) {
+            } else if ((session.getWorker() == null || !session.getWorker().shown())
+                && !this.canReceiveItems(player, session.getOtherPlayerOffer(player.getUUID()))) {
                 player.sendSystemMessage(Component.translatable("player-trade.chat.inventory_full").withStyle(ChatFormatting.RED));
                 return false;
             } else {
-                this.transferItems(player, session.getOtherPlayerOffer(player.getUUID()));
+                // A gift only shown is the mod's to hand over: the screen moves none of it.
+                if (session.getWorker() == null || !session.getWorker().shown()) {
+                    this.transferItems(player, session.getOtherPlayerOffer(player.getUUID()));
+                }
 
                 for (int i = 0; i < 9; i++) {
                     session.getPlayerOffer(TradeSession.SERVER_UUID).set(i, ItemStack.EMPTY);
                 }
+                // What the player put in is the worker's now: out of the escrow, so closing returns none of it.
+                List<ItemStack> paid = new java.util.ArrayList<>();
+                net.minecraft.core.NonNullList<ItemStack> own = session.getPlayerOffer(player.getUUID());
+                for (int i = 0; i < 9; i++) {
+                    if (!own.get(i).isEmpty()) paid.add(own.get(i).copy());
+                    own.set(i, ItemStack.EMPTY);
+                }
 
                 this.endSession(session);
+                session.settle(paid);
                 player.sendSystemMessage(Component.translatable("player-trade.chat.trade_complete").withStyle(ChatFormatting.GREEN));
                 player.closeContainer();
                 return true;
@@ -608,7 +623,41 @@ public class TradeManager {
                 player.closeContainer();
                 player.sendSystemMessage(Component.translatable("player-trade.chat.trade_cancelled").withStyle(ChatFormatting.RED));
             }
+            session.settle(null);
         }
+    }
+
+    /**
+     * A golem's, an NPC's or a guide's offer or trade, for another mod through Pandorical's trade
+     * hook: the server-trade screen, named after the worker, its side holding {@code gives}. With a
+     * price the player fills their side to pay it. False, with nothing opened, where the player
+     * cannot be shown it now.
+     */
+    public boolean startWorkerTrade(ServerPlayer player, Component from, List<ItemStack> gives, TradeSession.Worker worker) {
+        if (!(worker.shown() ? this.canShowWorkerGift(player) : this.canTradeWithWorker(player))) return false;
+        TradeSession session = new TradeSession(player.getUUID(), TradeSession.SERVER_UUID, true);
+        session.setServerOffer(gives);
+        session.setWorker(worker);
+        this.activeTrades.put(session.getSessionId(), session);
+        this.playerToSession.put(player.getUUID(), session.getSessionId());
+        PlayerTrade.openTradeScreen(player, from, session);
+        return true;
+    }
+
+    /** Whether a worker's offer or trade could be shown to this player now. */
+    public boolean canTradeWithWorker(ServerPlayer player) {
+        return canShow(player) && !this.isInTrade(player.getUUID()) && PandoricalApi.loans().onLoan(player) == null;
+    }
+
+    /** Whether a worker's gift only shown, moving nothing, could be put to this player now: on loan or not. */
+    public boolean canShowWorkerGift(ServerPlayer player) {
+        return canShow(player) && !this.isInTrade(player.getUUID());
+    }
+
+    /** This player's worker offer or trade, called off as refused. */
+    public void closeWorkerTrade(ServerPlayer player) {
+        TradeSession session = this.getTradeSession(player.getUUID());
+        if (session != null && session.getWorker() != null) this.cancelServerTrade(player.getUUID(), player.level().getServer());
     }
 
     public record TradeRequest(UUID senderId, UUID targetId, long timestamp) {

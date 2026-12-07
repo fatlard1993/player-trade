@@ -32,6 +32,19 @@ public class TradeSession {
     public static final int OFFER_SLOTS = 9;
     public static final UUID SERVER_UUID = new UUID(0L, 0L);
 
+    /**
+     * A golem's, an NPC's or a guide's side, where another mod offers or trades through Pandorical's
+     * trade hook: set on a server trade that a mod rather than an operator started. With a price
+     * ({@link #enough}), the player's side is theirs to fill and the other side accepts once it holds
+     * the price; without one it is a gift. A gift only {@code shown} is handed over by the mod itself
+     * on acceptance, so the screen moves none of it. Told once how it ended.
+     */
+    public record Worker(java.util.function.@org.jspecify.annotations.Nullable Predicate<List<ItemStack>> enough,
+            String wants, boolean shown, java.util.function.Consumer<java.util.@org.jspecify.annotations.Nullable List<ItemStack>> ended) {}
+
+    private @org.jspecify.annotations.Nullable Worker worker;
+    private boolean settled;
+
     public TradeSession(UUID player1Id, UUID player2Id) {
         this(player1Id, player2Id, false);
     }
@@ -114,7 +127,34 @@ public class TradeSession {
         this.player1Accepted = false;
         if (!this.isServerTrade) {
             this.player2Accepted = false;
+        } else if (this.worker != null && this.worker.enough() != null) {
+            // A price: the other side is ready exactly while what the player put in pays it.
+            this.player2Accepted = this.worker.enough().test(List.copyOf(this.player1Offer));
         }
+    }
+
+    public void setWorker(Worker worker) {
+        this.worker = worker;
+        this.invalidateAcceptance();
+    }
+
+    public @org.jspecify.annotations.Nullable Worker getWorker() {
+        return this.worker;
+    }
+
+    /** A worker's trade, where the player fills their own side to pay. */
+    public boolean isBarter() {
+        return this.worker != null && this.worker.enough() != null;
+    }
+
+    /**
+     * A worker's offer or trade is over: told what the player paid (a gift's is empty), or null if it
+     * was called off. Once only; later calls do nothing.
+     */
+    public void settle(java.util.@org.jspecify.annotations.Nullable List<ItemStack> paid) {
+        if (this.worker == null || this.settled) return;
+        this.settled = true;
+        this.worker.ended().accept(paid);
     }
 
     public void setAccepted(UUID playerId, boolean accepted) {

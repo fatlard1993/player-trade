@@ -9,6 +9,8 @@
   "player-trade.screen.hint_waiting": "Waiting for %s",
   "player-trade.screen.hint_they_ready": "%s is ready!",
   "player-trade.screen.hint_gift": "A free gift! Accept it",
+  "player-trade.screen.hint_price": "%s wants %s for it",
+  "player-trade.screen.hint_paid": "That pays it: Accept to trade",
   "player-trade.chat.trade_request": "%s wants to trade with you! ",
   "player-trade.chat.server_trade_request": "The server wants to give you items! ",
   "player-trade.chat.trade_request.controller": "%s wants to trade with you! [chat] to answer: ",

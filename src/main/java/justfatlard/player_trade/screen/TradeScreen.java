@@ -129,7 +129,8 @@ public final class TradeScreen {
      * caller keeps the container so the counterparty half can be rewritten as their offer changes.
      */
     public static void open(ServerPlayer player, Component otherName, TradeSession session) {
-        boolean serverTrade = session.isServerTrade();
+        // A worker's trade with a price reads as a trade between people: the player's side is theirs to fill.
+        boolean serverTrade = session.isServerTrade() && !session.isBarter();
 
         SimpleContainer container = new SimpleContainer(TradeSession.OFFER_SLOTS * 2);
         List<ItemStack> otherOffer = session.getOtherPlayerOffer(player.getUUID());
@@ -238,7 +239,7 @@ public final class TradeScreen {
     public static List<ComponentUpdate> stateUpdates(TradeSession session, ServerPlayer player) {
         boolean youReady = session.hasAccepted(player.getUUID());
         boolean theyReady = session.hasOtherAccepted(player.getUUID());
-        String giveIdle = session.isServerTrade() ? MUTED : GIVE;
+        String giveIdle = session.isServerTrade() && !session.isBarter() ? MUTED : GIVE;
 
         return List.of(
             new ComponentUpdate(ACCEPT_BTN, Map.of(
@@ -269,6 +270,11 @@ public final class TradeScreen {
         boolean theyReady = session.hasOtherAccepted(player.getUUID());
         String other = session.getCounterpartyName(player.getUUID());
 
+        if (session.isBarter()) {
+            return theyReady
+                ? Component.translatableWithFallback("player-trade.screen.hint_paid", "That pays it: Accept to trade").getString()
+                : Component.translatableWithFallback("player-trade.screen.hint_price", "%s wants %s for it", other, session.getWorker().wants()).getString();
+        }
         if (session.isServerTrade()) {
             return Component.translatable("player-trade.screen.hint_gift").getString();
         }

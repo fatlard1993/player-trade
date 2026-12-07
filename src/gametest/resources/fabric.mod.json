@@ -9,7 +9,8 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.player_trade.gametest.SmokeTest",
-			"justfatlard.player_trade.gametest.OnLoan"
+			"justfatlard.player_trade.gametest.OnLoan",
+			"justfatlard.player_trade.gametest.WorkerTrades"
 		]
 	},
 	"depends": {

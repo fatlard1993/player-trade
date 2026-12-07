@@ -15,6 +15,10 @@ A Fabric mod that lets players trade items with each other safely, without the r
 - **`/trade accept <player>`** and **`/trade cancel`** commands for responding to and leaving trades, for everyone
 - **`/server-trade <player> <item> [count] [<item> [count]] ...`** (operator-only, permission level 3): send a player a preset one-sided offer of up to 9 stacks (count 1 to 64, default 1), which they can accept or decline through the normal trade screen
 
+## Golems, NPCs and Guides
+
+Other mods hand players things through this screen too, by way of Pandorical: a programmed [copper golem](https://github.com/fatlard1993/copper-golem-workers) or [NPC](https://github.com/fatlard1993/npcd) that gives you something shows it as a gift to accept, one that trades (`trade diamond for 2 emerald`) puts what it gives on its side and waits for you to put the price on yours, and a [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) demo's guide offers its kit here. The worker's side is named after it and accepts by itself once it is paid; anything you put in past the price comes back to you. Turn it down, walk off or close the screen and nothing changes hands.
+
 ## Learning It
 
 Shift-right-clicking a person is the mod's only front door, and nothing in the game hints that it does anything. The one place the mod explains itself is chat, which only ever speaks after somebody already knew what to do.
