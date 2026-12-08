@@ -1,7 +1,7 @@
 package justfatlard.player_trade;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import net.minecraft.commands.CommandPermissionLevels;
 public class PlayerTrade implements ModInitializer {
     public static final String MOD_ID = "player-trade";
     public static final Logger LOGGER = LoggerFactory.getLogger("player-trade");
@@ -215,10 +216,10 @@ public class PlayerTrade implements ModInitializer {
             dispatcher.register(
                 Commands.literal("trade")
                     .then(Commands.literal("accept")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", StringArgument.word())
                             .executes(context -> {
                                 ServerPlayer acceptor = context.getSource().getPlayerOrException();
-                                String senderName = StringArgumentType.getString(context, "player");
+                                String senderName = StringArgument.getString(context, "player");
                                 TradeManager.getInstance().acceptTradeRequest(acceptor, senderName, context.getSource().getServer());
                                 return 1;
                             })
@@ -235,31 +236,29 @@ public class PlayerTrade implements ModInitializer {
 
             dispatcher.register(
                 Commands.literal("server-trade")
-                    .requires(source -> Commands.LEVEL_ADMINS.check(source.permissions()))
-                    .then(buildServerTradeArgs(registryAccess, 1))
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+                    .then(buildServerTradeArgs(1))
             );
         });
     }
 
-    private com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> buildServerTradeArgs(
-            net.minecraft.commands.CommandBuildContext registryAccess, int itemIndex) {
+    private com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> buildServerTradeArgs(int itemIndex) {
         if (itemIndex == 1) {
             return Commands.argument("player", EntityArgument.player())
-                .then(buildItemArg(registryAccess, itemIndex));
+                .then(buildItemArg(itemIndex));
         }
-        return buildItemArg(registryAccess, itemIndex);
+        return buildItemArg(itemIndex);
     }
 
-    private com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> buildItemArg(
-            net.minecraft.commands.CommandBuildContext registryAccess, int index) {
-        var itemArg = Commands.argument("item" + index, ItemArgument.item(registryAccess))
+    private com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> buildItemArg(int index) {
+        var itemArg = Commands.argument("item" + index, ItemArgument.item())
             .executes(ctx -> this.executeServerTrade(ctx, index));
 
-        var countArg = Commands.argument("count" + index, IntegerArgumentType.integer(1, 64))
+        var countArg = Commands.argument("count" + index, IntegerArgument.integer(1, 64))
             .executes(ctx -> this.executeServerTrade(ctx, index));
 
         if (index < 9) {
-            countArg.then(buildItemArg(registryAccess, index + 1));
+            countArg.then(buildItemArg(index + 1));
         }
 
         itemArg.then(countArg);
@@ -275,7 +274,7 @@ public class PlayerTrade implements ModInitializer {
                 ItemStack stack = ItemArgument.getItem(ctx, "item" + i).createItemStack(1);
                 int count = 1;
                 try {
-                    count = IntegerArgumentType.getInteger(ctx, "count" + i);
+                    count = IntegerArgument.getInteger(ctx, "count" + i);
                 } catch (IllegalArgumentException ignored) {
                 }
                 stack.setCount(count);
