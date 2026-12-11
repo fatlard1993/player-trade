@@ -281,7 +281,12 @@ public class PlayerTrade implements ModInitializer {
                 items.add(stack);
             }
 
-            TradeManager.getInstance().sendServerTradeRequest(target, items);
+            if (!TradeManager.getInstance().sendServerTradeRequest(target, items)) {
+                ctx.getSource().sendFailure(Component.literal("")
+                    .append(target.getName())
+                    .append(" can't be offered a trade now: busy, held at the gate, or somewhere nothing is sent"));
+                return 0;
+            }
             ctx.getSource().sendSuccess(
                 () -> Component.literal("Sent server trade request to ")
                     .append(target.getName())

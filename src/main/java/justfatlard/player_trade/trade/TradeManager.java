@@ -96,23 +96,44 @@ public class TradeManager {
     }
 
     /**
-     * Every trade with somebody now on loan, called off with everything handed back. Stepping into
-     * a loan closes the trade screen, which cancels already; this catches whatever does not.
+     * Every trade with somebody now on loan, held at the gate or in a sealed world, called off with
+     * everything handed back. Stepping into a loan closes the trade screen, which cancels already;
+     * this catches whatever does not.
      */
     public void cancelLoaned(MinecraftServer server) {
         for (TradeSession session : List.copyOf(this.activeTrades.values())) {
             ServerPlayer player1 = server.getPlayerList().getPlayer(session.getPlayer1Id());
             ServerPlayer player2 = session.isServerTrade() ? null : server.getPlayerList().getPlayer(session.getPlayer2Id());
-            boolean lent = (player1 != null && PandoricalApi.loans().onLoan(player1) != null)
-                || (player2 != null && PandoricalApi.loans().onLoan(player2) != null);
+            boolean lent = (player1 != null && (PandoricalApi.loans().onLoan(player1) != null || PandoricalApi.isClosed(player1)))
+                || (player2 != null && (PandoricalApi.loans().onLoan(player2) != null || PandoricalApi.isClosed(player2)));
             if (lent) this.cancelTrade(session.getPlayer1Id(), server);
         }
+    }
+
+    /**
+     * Either of them closed to trading, told to whoever asked: held short of play (at spawn-lock's
+     * gate), or in a world whose mod tells Pandorical it is sealed (spawn-lock's lobby), which
+     * nothing is sent into or out of. See {@link PandoricalApi#isClosed}.
+     */
+    private static boolean closed(ServerPlayer asking, ServerPlayer other) {
+        if (PandoricalApi.isClosed(asking)) {
+            asking.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.sealed_self",
+                "Nothing can be traded from where you are.").withStyle(ChatFormatting.RED));
+            return true;
+        }
+        if (PandoricalApi.isClosed(other)) {
+            asking.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.sealed_other",
+                "%s can't trade right now.", other.getName()).withStyle(ChatFormatting.RED));
+            return true;
+        }
+        return false;
     }
 
     public void sendTradeRequest(ServerPlayer sender, ServerPlayer target) {
         UUID senderId = sender.getUUID();
         UUID targetId = target.getUUID();
         if (!bothCanShow(sender, target)) return;
+        if (closed(sender, target)) return;
         if (onLoan(sender, target)) return;
         if (this.isInTrade(senderId)) {
             sender.sendSystemMessage(Component.translatable("player-trade.chat.already_trading").withStyle(ChatFormatting.RED));
@@ -289,6 +310,7 @@ public class TradeManager {
 
     public void startTrade(ServerPlayer player1, ServerPlayer player2) {
         if (!bothCanShow(player2, player1) || !bothCanShow(player1, player2)) return;
+        if (closed(player2, player1) || closed(player1, player2)) return;
         if (onLoan(player1, player2)) return;
         TradeSession session = new TradeSession(player1.getUUID(), player2.getUUID());
         this.activeTrades.put(session.getSessionId(), session);
@@ -520,8 +542,11 @@ public class TradeManager {
         this.lastRequestSent.clear();
     }
 
-    public void sendServerTradeRequest(ServerPlayer target, List<ItemStack> items) {
+    /** The server's offer of these things, put to the player; false where it cannot be. */
+    public boolean sendServerTradeRequest(ServerPlayer target, List<ItemStack> items) {
         UUID targetId = target.getUUID();
+        // Nothing is offered into a sealed world, or put to somebody held at the gate.
+        if (PandoricalApi.isClosed(target)) return false;
         if (!this.isInTrade(targetId)) {
             TradeRequest request = new TradeRequest(TradeSession.SERVER_UUID, targetId, System.currentTimeMillis());
             this.pendingRequests.put(targetId, request);
@@ -532,7 +557,9 @@ public class TradeManager {
                 List.of(new NoticeApi.Choice("accept", "minecraft:emerald", "Accept"),
                     new NoticeApi.Choice("decline", "minecraft:barrier", "Decline")),
                 (int) (TradeRequest.EXPIRATION_MS / 1000L)));
+            return true;
         }
+        return false;
     }
 
     public void acceptServerTradeRequest(ServerPlayer acceptor, MinecraftServer server) {
@@ -548,6 +575,10 @@ public class TradeManager {
             this.pendingServerItems.remove(acceptorId);
         } else if (onLoan(acceptor)) {
             // The offer stands, to be taken once what they carry is their own again.
+        } else if (PandoricalApi.isClosed(acceptor)) {
+            // And once they are out of wherever nothing is sent.
+            acceptor.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.sealed_self",
+                "Nothing can be traded from where you are.").withStyle(ChatFormatting.RED));
         } else {
             List<ItemStack> items = this.pendingServerItems.remove(acceptorId);
             if (items != null && !items.isEmpty()) {
@@ -567,6 +598,11 @@ public class TradeManager {
             return;
         }
         if (onLoan(player)) return;
+        if (PandoricalApi.isClosed(player)) {
+            player.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.sealed_self",
+                "Nothing can be traded from where you are.").withStyle(ChatFormatting.RED));
+            return;
+        }
         TradeSession session = new TradeSession(player.getUUID(), TradeSession.SERVER_UUID, true);
         session.setServerOffer(items);
         this.activeTrades.put(session.getSessionId(), session);
@@ -646,12 +682,12 @@ public class TradeManager {
 
     /** Whether a worker's offer or trade could be shown to this player now. */
     public boolean canTradeWithWorker(ServerPlayer player) {
-        return canShow(player) && !this.isInTrade(player.getUUID()) && PandoricalApi.loans().onLoan(player) == null;
+        return canShow(player) && !this.isInTrade(player.getUUID()) && PandoricalApi.loans().onLoan(player) == null && !PandoricalApi.isClosed(player);
     }
 
     /** Whether a worker's gift only shown, moving nothing, could be put to this player now: on loan or not. */
     public boolean canShowWorkerGift(ServerPlayer player) {
-        return canShow(player) && !this.isInTrade(player.getUUID());
+        return canShow(player) && !this.isInTrade(player.getUUID()) && !PandoricalApi.isClosed(player);
     }
 
     /** This player's worker offer or trade, called off as refused. */
