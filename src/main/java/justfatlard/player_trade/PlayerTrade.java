@@ -44,6 +44,8 @@ public class PlayerTrade implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/trade", "Accept a player's offer to trade, or leave the trade you are in");
+        justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/server-trade", "For operators: offer a player stacks from the server, which they accept or decline");
         LOGGER.info("Initializing Player Trade mod");
         this.registerPandoricalHandlers();
         TradeManager.getInstance().listen();
