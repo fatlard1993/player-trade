@@ -1,6 +1,6 @@
 # Player Trade
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/player-trade"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/player-trade"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Trade face to face without the risk of a drop-and-grab: both sides watch the offer build, and nothing changes hands until both accept.
 
