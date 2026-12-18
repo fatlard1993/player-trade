@@ -1,5 +1,7 @@
 # Player Trade
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/player-trade"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Trade face to face without the risk of a drop-and-grab: both sides watch the offer build, and nothing changes hands until both accept.
 
 Shift-right-click another player to send a trade request; once accepted, both players get a synced trade screen where they can offer items, see the other side's offer update live, and both must accept before anything actually changes hands.
