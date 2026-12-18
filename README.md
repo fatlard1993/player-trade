@@ -4,6 +4,8 @@
 
 Trade face to face without the risk of a drop-and-grab: both sides watch the offer build, and nothing changes hands until both accept.
 
+![The trade screen with Ann: iron, emeralds and books on your side, diamonds, golden apples and a saddle on hers, her side marked ready above the Accept button](screenshots/trade.jpg)
+
 Shift-right-click another player to send a trade request; once accepted, both players get a synced trade screen where they can offer items, see the other side's offer update live, and both must accept before anything actually changes hands.
 
 ## What it does
