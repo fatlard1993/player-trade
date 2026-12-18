@@ -1,0 +1,3 @@
+# Golems, NPCs and guides
+
+Other mods hand players things through this screen too, by way of Pandorical: a programmed [copper golem](https://github.com/fatlard1993/copper-golem-workers) or [NPC](https://github.com/fatlard1993/npcd) that gives you something shows it as a gift to accept, one that trades (`trade diamond for 2 emerald`) puts what it gives on its side and waits for you to put the price on yours, and a [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) demo's guide offers its kit here. The worker's side is named after it and accepts by itself once it is paid; anything you put in past the price comes back to you. Turn it down, walk off or close the screen and nothing changes hands.

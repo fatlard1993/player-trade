@@ -8,22 +8,17 @@ Trade face to face without the risk of a drop-and-grab: both sides watch the off
 
 Shift-right-click another player to send a trade request; once accepted, both players get a synced trade screen where they can offer items, see the other side's offer update live, and both must accept before anything actually changes hands.
 
-## What it does
+## Good to know
 
-- **Player-to-player trading**: shift-right-click another player to send a trade request; it waits in their notice tray for thirty seconds with Accept and Decline on it, and the one who asked is told if it is declined
-- **Shift-clicking back accepts**: offering a trade to somebody who has just offered you one starts the trade rather than sending a second request. Two people reaching for each other at once is the ordinary way this happens, and both waiting on an offer the other already made is nobody's idea of a handshake
-- **Synced trade screen**: nine slots for what you give and nine showing what the other player offers, updated live as slots change
-- **Mutual acceptance required**: items only change hands once both sides accept; pressing Accept again takes it back, and any change to either offer takes both acceptances back
-- **Request spam is capped**: a request already standing at somebody cannot be re-sent at them, and there is a three-second pause between asking different people. Shift-click is a gesture people repeat without meaning to
-- **Safe cancellation**: closing the screen, disconnecting, dying, or explicitly cancelling returns all offered items to their owner. A player who dies mid-trade gets theirs back in time for it to drop with everything else they carried, or stay with them under keepInventory
-- **Nothing on loan changes hands**: a player whose things are not their own right now, such as a builder at a [Minicraft](https://github.com/fatlard1993/minicraft) bench, can't trade, and a trade running when that starts is called off with everything handed back
-- **Inventory-full protection**: a trade won't complete if either player lacks the space to receive their side of the deal
-- **`/trade accept <player>`** and **`/trade cancel`** commands for responding to and leaving trades, for everyone
-- **Server trades**: an operator can push a one-sided offer of up to nine stacks at a player, who accepts or declines it on the same screen
+- **Nothing changes hands until both accept**, and any change to either offer takes both acceptances back.
+- **Leaving gives everything back**: closing the screen, disconnecting, dying, or cancelling returns all offered items to their owner.
+- **A trade won't complete** if either player lacks the space to receive their side of the deal.
+- **`/trade accept <player>`** and **`/trade cancel`** are there for everyone.
 
-## Golems, NPCs and guides
+## Learn more
 
-Other mods hand players things through this screen too, by way of Pandorical: a programmed [copper golem](https://github.com/fatlard1993/copper-golem-workers) or [NPC](https://github.com/fatlard1993/npcd) that gives you something shows it as a gift to accept, one that trades (`trade diamond for 2 emerald`) puts what it gives on its side and waits for you to put the price on yours, and a [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) demo's guide offers its kit here. The worker's side is named after it and accepts by itself once it is paid; anything you put in past the price comes back to you. Turn it down, walk off or close the screen and nothing changes hands.
+- [Trading](docs/trading.md): requests and how long they wait, the trade screen, acceptance, the caps on requests, cancelling, and server trades.
+- [Golems, NPCs and guides](docs/golems-npcs-and-guides.md): how copper golems, NPCs and PvP Dimensions guides give and trade through the same screen.
 
 ## Learning it
 
