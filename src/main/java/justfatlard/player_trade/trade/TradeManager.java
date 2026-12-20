@@ -314,10 +314,12 @@ public class TradeManager {
         if (onLoan(player1, player2)) return;
         TradeSession session = new TradeSession(player1.getUUID(), player2.getUUID());
         this.activeTrades.put(session.getSessionId(), session);
-        this.playerToSession.put(player1.getUUID(), session.getSessionId());
-        this.playerToSession.put(player2.getUUID(), session.getSessionId());
+        // Open first, register second: opening tears down whatever the player had open, and a
+        // trade screen's teardown cancels the session it finds by their UUID.
         PlayerTrade.openTradeScreen(player1, player2.getName(), session);
+        this.playerToSession.put(player1.getUUID(), session.getSessionId());
         PlayerTrade.openTradeScreen(player2, player1.getName(), session);
+        this.playerToSession.put(player2.getUUID(), session.getSessionId());
     }
 
     /**
@@ -606,8 +608,8 @@ public class TradeManager {
         TradeSession session = new TradeSession(player.getUUID(), TradeSession.SERVER_UUID, true);
         session.setServerOffer(items);
         this.activeTrades.put(session.getSessionId(), session);
-        this.playerToSession.put(player.getUUID(), session.getSessionId());
         PlayerTrade.openTradeScreen(player, Component.literal("Server"), session);
+        this.playerToSession.put(player.getUUID(), session.getSessionId());
     }
 
     public boolean completeServerTrade(UUID playerId, MinecraftServer server) {
@@ -675,8 +677,8 @@ public class TradeManager {
         session.setServerOffer(gives);
         session.setWorker(worker);
         this.activeTrades.put(session.getSessionId(), session);
-        this.playerToSession.put(player.getUUID(), session.getSessionId());
         PlayerTrade.openTradeScreen(player, from, session);
+        this.playerToSession.put(player.getUUID(), session.getSessionId());
         return true;
     }
 
