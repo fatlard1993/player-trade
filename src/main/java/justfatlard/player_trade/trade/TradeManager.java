@@ -70,6 +70,7 @@ public class TradeManager {
      * be lost when the loan ends on the other. Asked at every step a trade could begin.
      */
     private static boolean onLoan(ServerPlayer one, ServerPlayer other) {
+        if (PandoricalApi.loans().together(one, other)) return false;
         Component oneWhy = PandoricalApi.loans().onLoan(one);
         Component otherWhy = PandoricalApi.loans().onLoan(other);
         if (oneWhy == null && otherWhy == null) return false;
@@ -104,8 +105,9 @@ public class TradeManager {
         for (TradeSession session : List.copyOf(this.activeTrades.values())) {
             ServerPlayer player1 = server.getPlayerList().getPlayer(session.getPlayer1Id());
             ServerPlayer player2 = session.isServerTrade() ? null : server.getPlayerList().getPlayer(session.getPlayer2Id());
-            boolean lent = (player1 != null && (PandoricalApi.loans().onLoan(player1) != null || PandoricalApi.isClosed(player1)))
-                || (player2 != null && (PandoricalApi.loans().onLoan(player2) != null || PandoricalApi.isClosed(player2)));
+            boolean together = player1 != null && player2 != null && PandoricalApi.loans().together(player1, player2);
+            boolean lent = (player1 != null && (!together && PandoricalApi.loans().onLoan(player1) != null || PandoricalApi.isClosed(player1)))
+                || (player2 != null && (!together && PandoricalApi.loans().onLoan(player2) != null || PandoricalApi.isClosed(player2)));
             if (lent) this.cancelTrade(session.getPlayer1Id(), server);
         }
     }

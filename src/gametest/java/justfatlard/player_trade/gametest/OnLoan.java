@@ -22,9 +22,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class OnLoan implements FabricClientGameTest {
 	private static final AtomicBoolean LENT = new AtomicBoolean();
+	/** Lent as one loan shared by everyone it lends to, the way two players in one arena are. */
+	private static final AtomicBoolean SHARED = new AtomicBoolean();
 
 	static {
 		PandoricalApi.loans().register(player -> LENT.get() ? Component.literal("building somewhere") : null);
+		PandoricalApi.loans().register(new justfatlard.pandorical.api.LoanApi.Lender() {
+			@Override
+			public Component lent(ServerPlayer player) {
+				return SHARED.get() ? Component.literal("in a game") : null;
+			}
+
+			@Override
+			public boolean together(ServerPlayer one, ServerPlayer other) {
+				return true;
+			}
+		});
 	}
 
 	@Override
@@ -56,6 +69,19 @@ public final class OnLoan implements FabricClientGameTest {
 			check(!server.computeOnServer(s -> trades.isInTrade(connection.getServerPlayer().getUUID())), "a running trade was not called off when the loan began");
 			check(!server.computeOnServer(s -> connection.getServerPlayer().getInventory().hasAnyMatching(stack -> stack.is(Items.DIAMOND))), "the called-off trade handed its diamonds over");
 			LENT.set(false);
+
+			// Two on one shared loan may trade with each other, and nobody may with a loan that is not shared.
+			check(server.computeOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				ServerPlayer stranger = net.fabricmc.fabric.api.entity.FakePlayer.get(player.level());
+				SHARED.set(true);
+				boolean shared = PandoricalApi.loans().together(player, stranger);
+				SHARED.set(false);
+				LENT.set(true);
+				boolean apart = !PandoricalApi.loans().together(player, stranger);
+				LENT.set(false);
+				return shared && apart && !PandoricalApi.loans().together(player, stranger);
+			}), "a shared loan did not let its two trade, or an unshared one or none at all did");
 			System.out.println("[player-trade-test] on loan passed");
 		}
 	}
