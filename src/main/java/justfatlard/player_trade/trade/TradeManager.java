@@ -363,9 +363,8 @@ public class TradeManager {
     }
 
     /**
-     * Handle a participant disconnecting mid-trade. Called from
-     * ServerPlayConnectionEvents.DISCONNECT, which fires while the disconnecting ServerPlayer is
-     * still fully in-world and before its data is saved (see PlayerTrade.registerDisconnectHandler).
+     * Handle a participant leaving mid-trade, called while the leaving ServerPlayer is still fully
+     * in-world and before its data is saved (see PlayerTrade.registerLeaveHandler).
      *
      * Cancels the disconnecting player's active trade and returns ALL escrowed items to BOTH
      * parties so nothing is destroyed: the leaving player's items go back to its own (still-valid,
@@ -391,10 +390,10 @@ public class TradeManager {
     public void handleDeath(ServerPlayer player, MinecraftServer server) {
         // Same shape as a disconnect: tear the session down before returning anything, so nothing
         // can re-enter through the screen closing a moment later and hand the escrow out twice.
-        this.handleDisconnect(player, server);
+        this.handleLeave(player, server);
     }
 
-    public void handleDisconnect(ServerPlayer player, MinecraftServer server) {
+    public void handleLeave(ServerPlayer player, MinecraftServer server) {
         UUID playerId = player.getUUID();
         // Above the session check, which returns early for the great majority of disconnects:
         // nothing else prunes this map, and a leaving player is owed no cooldown anyway

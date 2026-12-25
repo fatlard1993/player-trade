@@ -10,11 +10,11 @@ import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.player_trade.screen.TradeScreen;
 import justfatlard.player_trade.trade.TradeManager;
 import justfatlard.player_trade.trade.TradeSession;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -51,7 +51,7 @@ public class PlayerTrade implements ModInitializer {
         TradeManager.getInstance().listen();
         this.registerPlayerInteraction();
         this.registerCommands();
-        this.registerDisconnectHandler();
+        this.registerLeaveHandler();
         this.registerDeathHandler();
         this.registerTipIntegration();
         justfatlard.player_trade.integration.WorkerTrades.register();
@@ -177,23 +177,14 @@ public class PlayerTrade implements ModInitializer {
     }
 
     /**
-     * Return escrowed trade items if a participant disconnects mid-trade.
-     *
-     * Fabric fires ServerPlayConnectionEvents.DISCONNECT from Connection.handleDisconnection()
-     * immediately BEFORE ServerGamePacketListenerImpl.onDisconnect() runs (verified against the
-     * fabric-networking ConnectionMixin: the injection targets the onDisconnect INVOKE with no
-     * shift=AFTER). Since onDisconnect is what triggers PlayerList.remove() -> save(player), the
-     * disconnecting ServerPlayer is still fully in-world here and any items returned to its
-     * inventory are persisted by the subsequent save. Without this, cancelTrade could only reach
-     * online players, so a disconnected party's escrow was destroyed.
+     * Return escrowed trade items if a participant leaves mid-trade. LEAVE comes on the server's
+     * thread just before the player is saved, so what goes back into their pockets is saved with
+     * them. Not the networking DISCONNECT event: that can come on the network's thread, with the
+     * server mid-tick over the same pockets.
      */
-    private void registerDisconnectHandler() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            ServerPlayer player = handler.getPlayer();
-            if (player != null) {
-                TradeManager.getInstance().handleDisconnect(player, server);
-            }
-        });
+    private void registerLeaveHandler() {
+        ServerPlayerEvents.LEAVE.register(player ->
+            TradeManager.getInstance().handleLeave(player, player.level().getServer()));
     }
 
     /**
