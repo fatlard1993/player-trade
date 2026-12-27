@@ -29,6 +29,10 @@ public class TradeSession {
     private final Map<UUID, Container> displayContainers = new ConcurrentHashMap<>();
     /** Counterparty display name per participant, for the screen's status line. */
     private final Map<UUID, String> counterpartyNames = new ConcurrentHashMap<>();
+    /** Who has pressed Cancel once with things in the trade, and when. Any change to the trade forgets it. */
+    private final Map<UUID, Long> cancelAsked = new ConcurrentHashMap<>();
+    /** The second press of a double-click is not an answer to a question nobody has read. */
+    private static final long DOUBLE_CLICK_MS = 400L;
     public static final int OFFER_SLOTS = 9;
     public static final UUID SERVER_UUID = new UUID(0L, 0L);
 
@@ -123,7 +127,28 @@ public class TradeSession {
         }
     }
 
+    /**
+     * Whether this press of Cancel calls the trade off: the first does with nothing in the trade, and
+     * otherwise asks. Somebody else's gift, refused, is not something the player put in.
+     */
+    public boolean cancelPressed(UUID playerId, long now) {
+        boolean holdsThings = holdsAny(this.player1Offer) || !this.isServerTrade && holdsAny(this.player2Offer);
+        if (!holdsThings) return true;
+        Long asked = this.cancelAsked.putIfAbsent(playerId, now);
+        return asked != null && now - asked > DOUBLE_CLICK_MS;
+    }
+
+    /** Whether Cancel is waiting to be pressed again by this player. */
+    public boolean isAskedToCancel(UUID playerId) {
+        return this.cancelAsked.containsKey(playerId);
+    }
+
+    private static boolean holdsAny(List<ItemStack> offer) {
+        return offer.stream().anyMatch(stack -> !stack.isEmpty());
+    }
+
     public void invalidateAcceptance() {
+        this.cancelAsked.clear();
         this.player1Accepted = false;
         if (!this.isServerTrade) {
             this.player2Accepted = false;
@@ -158,6 +183,7 @@ public class TradeSession {
     }
 
     public void setAccepted(UUID playerId, boolean accepted) {
+        this.cancelAsked.remove(playerId);
         if (playerId.equals(this.player1Id)) {
             this.player1Accepted = accepted;
         } else if (playerId.equals(this.player2Id)) {

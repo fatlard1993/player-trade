@@ -242,6 +242,8 @@ public final class TradeScreen {
         String giveIdle = session.isServerTrade() && !session.isBarter() ? MUTED : GIVE;
 
         return List.of(
+            new ComponentUpdate(CANCEL_BTN, Map.of(ComponentType.PROP_LABEL_KEY,
+                session.isAskedToCancel(player.getUUID()) ? "player-trade.screen.cancel_sure" : "player-trade.screen.cancel")),
             new ComponentUpdate(ACCEPT_BTN, Map.of(
                 ComponentType.PROP_LABEL_KEY,
                     youReady ? "player-trade.screen.accepted" : "player-trade.screen.accept",
@@ -270,6 +272,9 @@ public final class TradeScreen {
         boolean theyReady = session.hasOtherAccepted(player.getUUID());
         String other = session.getCounterpartyName(player.getUUID());
 
+        if (session.isAskedToCancel(player.getUUID())) {
+            return Component.translatableWithFallback("player-trade.screen.hint_cancel", "Press again to cancel the trade").getString();
+        }
         if (session.isBarter()) {
             return theyReady
                 ? Component.translatableWithFallback("player-trade.screen.hint_paid", "That pays it: Accept to trade").getString()

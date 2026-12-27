@@ -90,8 +90,13 @@ public class PlayerTrade implements ModInitializer {
             }
         });
 
-        // Cancel button cancels trade
+        // Cancel asks first where there is anything in the trade to lose
         PandoricalApi.screens().onAction(TradeScreen.SCREEN_TYPE, TradeScreen.CANCEL_BTN, (player, data) -> {
+            TradeSession session = TradeManager.getInstance().getTradeSession(player.getUUID());
+            if (session != null && !session.cancelPressed(player.getUUID(), System.currentTimeMillis())) {
+                syncTradeToPlayers(session, ((net.minecraft.server.level.ServerLevel) player.level()).getServer());
+                return;
+            }
             TradeManager.getInstance().cancelTrade(player.getUUID(), ((net.minecraft.server.level.ServerLevel) player.level()).getServer());
         });
 

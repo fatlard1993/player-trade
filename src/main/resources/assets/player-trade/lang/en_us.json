@@ -5,6 +5,8 @@
   "player-trade.screen.accept": "Accept",
   "player-trade.screen.accepted": "Accepted!",
   "player-trade.screen.cancel": "Cancel",
+  "player-trade.screen.cancel_sure": "Sure?",
+  "player-trade.screen.hint_cancel": "Press again to cancel the trade",
   "player-trade.screen.hint_start": "Add items, then Accept",
   "player-trade.screen.hint_waiting": "Waiting for %s",
   "player-trade.screen.hint_they_ready": "%s is ready!",
