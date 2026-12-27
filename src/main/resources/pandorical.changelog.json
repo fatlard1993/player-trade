@@ -4,6 +4,9 @@
 	],
 	"group": "Together",
 	"versions": {
+		"1.3.12": [
+			"Cancel asks if you're sure when there are things in a trade."
+		],
 		"1.3.11": [
 			"A connection dropping mid-trade always leaves both players with their own things, where a badly timed drop could lose or double what was offered."
 		],
