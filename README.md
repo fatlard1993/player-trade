@@ -30,7 +30,7 @@ With [Block Tip](https://github.com/fatlard1993/block-tip) installed, looking at
 
 ### Pandorical
 
-Player Trade goes on the server only, beside [Fabric API](https://modrinth.com/mod/fabric-api), and **[Pandorical](https://github.com/fatlard1993/pandorical) is required there and on every player's client**: Pandorical draws the trade screen and the notice tray a request waits in. A request between two players is not sent unless both have it; the one asking is told in chat which of them is missing it. A player without it who accepts a server trade is told the same.
+Player Trade goes on the server only, beside [Fabric API](https://modrinth.com/mod/fabric-api), and **[Pandorical](https://github.com/fatlard1993/pandorical) is required there and on every player's client**: a server running it turns away a Java game without it. Pandorical draws the trade screen and the notice tray a request waits in. A request between two players is not sent unless both have it; the one asking is told in chat which of them is missing it. A player without it who accepts a server trade is told the same.
 
 ### Server trades
 
