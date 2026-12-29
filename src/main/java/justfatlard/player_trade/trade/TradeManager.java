@@ -520,9 +520,7 @@ public class TradeManager {
 
     private void transferItems(ServerPlayer player, List<ItemStack> items) {
         for (ItemStack stack : items) {
-            if (!stack.isEmpty() && !player.getInventory().add(stack.copy())) {
-                player.drop(stack.copy(), false, Prediction.SERVER_ONLY);
-            }
+            if (!stack.isEmpty()) TradeSession.giveOrDrop(player, stack);
         }
     }
 

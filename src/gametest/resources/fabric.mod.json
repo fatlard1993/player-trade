@@ -13,6 +13,7 @@
 			"justfatlard.player_trade.gametest.ClosedToTrade",
 			"justfatlard.player_trade.gametest.WorkerTrades",
 			"justfatlard.player_trade.gametest.LeavesMidTrade",
+			"justfatlard.player_trade.gametest.PartlyFits",
 			"justfatlard.player_trade.gametest.CancelAsksFirst",
 			"justfatlard.player_trade.gametest.Showcase"
 		]

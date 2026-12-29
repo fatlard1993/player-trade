@@ -215,15 +215,23 @@ public class TradeSession {
         return this.createdAt;
     }
 
+    /**
+     * As much of this as fits into the player's pack, and the rest at their feet. The pack answers
+     * no to a stack it had room for only part of, with that part already in it.
+     */
+    static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        ItemStack left = stack.copy();
+        player.getInventory().add(left);
+        if (!left.isEmpty()) player.drop(left, false, Prediction.SERVER_ONLY);
+    }
+
     public void returnItemsToPlayer(ServerPlayer player) {
         NonNullList<ItemStack> offer = this.getPlayerOffer(player.getUUID());
         if (offer != null) {
             for (int i = 0; i < 9; i++) {
                 ItemStack stack = offer.get(i);
                 if (!stack.isEmpty()) {
-                    if (!player.getInventory().add(stack.copy())) {
-                        player.drop(stack.copy(), false, Prediction.SERVER_ONLY);
-                    }
+                    giveOrDrop(player, stack);
                     offer.set(i, ItemStack.EMPTY);
                 }
             }
