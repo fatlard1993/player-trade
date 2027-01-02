@@ -35,21 +35,23 @@ public final class AsksBack implements FabricClientGameTest {
 			ServerPlayer ann = join(s, "Ann");
 			ServerPlayer cal = join(s, "Cal");
 			TradeManager trades = TradeManager.getInstance();
+			// A first visit has notices of its own waiting.
+			int before = waiting(host);
 			try {
 				trades.offer(ann, host);
 				trades.offer(cal, host);
-				check(failed, waiting(host) == 2, "two asking at once are not both in the tray");
+				check(failed, waiting(host) == before + 2, "two asking at once are not both in the tray");
 				check(failed, trades.offeredUs(host.getUUID(), ann.getUUID()) && trades.offeredUs(host.getUUID(), cal.getUUID()), "the second to ask took the first one's request away");
 
 				trades.answer(host, ann);
-				check(failed, waiting(host) == 1, "asking Ann back left her request in the tray");
+				check(failed, waiting(host) == before + 1, "asking Ann back left her request in the tray");
 				check(failed, !trades.offeredUs(host.getUUID(), ann.getUUID()), "asking Ann back left her request standing");
 				check(failed, trades.offeredUs(host.getUUID(), cal.getUUID()), "asking Ann back took Cal's request too");
 
 				trades.acceptTradeRequest(host, "Ann", s);
 				check(failed, trades.offeredUs(host.getUUID(), cal.getUUID()), "a yes to Ann, who is not asking, was taken as one to Cal");
 				trades.acceptTradeRequest(host, "Cal", s);
-				check(failed, waiting(host) == 0 && !trades.offeredUs(host.getUUID(), cal.getUUID()), "a yes to Cal from chat left the request in the tray");
+				check(failed, waiting(host) == before && !trades.offeredUs(host.getUUID(), cal.getUUID()), "a yes to Cal from chat left the request in the tray");
 			} finally {
 				trades.forgetAll();
 				leave(ann);
