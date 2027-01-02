@@ -3,7 +3,7 @@
 ## What it does
 
 - **Player-to-player trading**: shift-right-click another player to send a trade request; it waits in their notice tray for thirty seconds with Accept and Decline on it, and the one who asked is told if it is declined
-- **Shift-clicking back accepts**: offering a trade to somebody who has just offered you one starts the trade rather than sending a second request. Two people reaching for each other at once is the ordinary way this happens, and both waiting on an offer the other already made is nobody's idea of a handshake
+- **Shift-clicking back accepts**: offering a trade to somebody who has just offered you one starts the trade and clears their request, rather than sending a second one. Two people reaching for each other at once is the ordinary way this happens, and both waiting on an offer the other already made is nobody's idea of a handshake
 - **Synced trade screen**: nine slots for what you give and nine showing what the other player offers, updated live as slots change
 - **Mutual acceptance required**: items only change hands once both sides accept; pressing Accept again takes it back, and any change to either offer takes both acceptances back
 - **Request spam is capped**: a request already standing at somebody cannot be re-sent at them, and there is a three-second pause between asking different people. Shift-click is a gesture people repeat without meaning to

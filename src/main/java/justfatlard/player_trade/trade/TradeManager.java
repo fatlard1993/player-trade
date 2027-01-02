@@ -18,7 +18,8 @@ public class TradeManager {
     private static TradeManager instance;
     private final Map<UUID, TradeSession> activeTrades = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> playerToSession = new ConcurrentHashMap<>();
-    private final Map<UUID, TradeRequest> pendingRequests = new ConcurrentHashMap<>();
+    /** By who was asked, then by who asked: several may be waiting on one player at once. */
+    private final Map<UUID, Map<UUID, TradeRequest>> pendingRequests = new ConcurrentHashMap<>();
     private final Map<UUID, List<ItemStack>> pendingServerItems = new ConcurrentHashMap<>();
     /** When each player last had a request actually go out; see {@link #tooSoon}. */
     private final Map<UUID, Long> lastRequestSent = new ConcurrentHashMap<>();
@@ -149,18 +150,7 @@ public class TradeManager {
             // request has a thirty second life and a chat button that is easy to miss - and the
             // old behaviour left each of them holding an unanswered offer from the other,
             // waiting on somebody who was already waiting on them.
-            this.pendingRequests.remove(senderId);
-            sender.sendSystemMessage(
-                Component.translatable("player-trade.chat.mutual_accept", target.getName())
-                    .withStyle(ChatFormatting.GREEN)
-            );
-            target.sendSystemMessage(
-                Component.translatable("player-trade.chat.mutual_accept", sender.getName())
-                    .withStyle(ChatFormatting.GREEN)
-            );
-            // Target first: they are the one whose request is being answered, which is the order
-            // accepting from chat would have produced
-            this.startTrade(target, sender);
+            this.answer(sender, target);
         } else if (this.alreadyAsked(senderId, targetId)) {
             // The request is already standing. Shift-click is a gesture people repeat without
             // meaning to - it is half the controls in the game - and every repeat used to put
@@ -168,7 +158,7 @@ public class TradeManager {
             // a fistful of clicks does not fill the clicker's own log either.
             sender.sendSystemMessage(
                 Component.translatable("player-trade.chat.request_pending",
-                    target.getName(), this.secondsLeft(targetId)).withStyle(ChatFormatting.GRAY),
+                    target.getName(), this.secondsLeft(targetId, senderId)).withStyle(ChatFormatting.GRAY),
                 true
             );
         } else if (this.tooSoon(senderId)) {
@@ -182,45 +172,78 @@ public class TradeManager {
                 true
             );
         } else {
-            TradeRequest request = new TradeRequest(senderId, targetId, System.currentTimeMillis());
-            this.pendingRequests.put(targetId, request);
-            this.lastRequestSent.put(senderId, request.timestamp());
-            sender.sendSystemMessage(
-                Component.translatable("player-trade.chat.request_sent", target.getName()).withStyle(ChatFormatting.GREEN)
-            );
-            // Asked in the tray. In chat this was one [Accept] and nothing else: saying no meant
-            // ignoring it until it timed out, which is not an answer, it is waiting.
-            PandoricalApi.notices().offer(target, new NoticeApi.Notice(
-                noticeId(senderId), NOTICE_KIND, "minecraft:emerald",
-                Component.translatable("player-trade.chat.trade_request", sender.getName()).getString(),
-                List.of(new NoticeApi.Choice("accept", "minecraft:emerald", "Accept"),
-                    new NoticeApi.Choice("decline", "minecraft:barrier", "Decline")),
-                (int) (TradeRequest.EXPIRATION_MS / 1000L)));
+            this.offer(sender, target);
         }
     }
 
-    /**
-     * Whether {@code target} has a live request in to {@code sender} right now.
-     *
-     * <p>Requests are keyed by who they are addressed to, so ours is the one filed under our own
-     * id. An expired one does not count and is left where it is for the sweeper; the server's own
-     * offers never match, since {@link TradeSession#SERVER_UUID} is nobody's player id, so
-     * offering a trade to someone cannot swallow a gift the server is holding out to you.
-     */
-    private boolean offeredUs(UUID senderId, UUID targetId) {
-        TradeRequest incoming = this.pendingRequests.get(senderId);
-        return incoming != null && !incoming.isExpired() && incoming.senderId().equals(targetId);
+    /** This one asked back somebody whose request was standing: that is the yes to it. */
+    public void answer(ServerPlayer sender, ServerPlayer target) {
+        UUID targetId = target.getUUID();
+        drop(sender, targetId);
+        sender.sendSystemMessage(
+            Component.translatable("player-trade.chat.mutual_accept", target.getName())
+                .withStyle(ChatFormatting.GREEN)
+        );
+        target.sendSystemMessage(
+            Component.translatable("player-trade.chat.mutual_accept", sender.getName())
+                .withStyle(ChatFormatting.GREEN)
+        );
+        // Target first: they are the one whose request is being answered, which is the order
+        // accepting from chat would have produced
+        this.startTrade(target, sender);
+    }
+
+    /** A request put to this player, in their tray. */
+    public void offer(ServerPlayer sender, ServerPlayer target) {
+        UUID senderId = sender.getUUID();
+        UUID targetId = target.getUUID();
+        TradeRequest request = new TradeRequest(senderId, targetId, System.currentTimeMillis());
+        file(request);
+        this.lastRequestSent.put(senderId, request.timestamp());
+        sender.sendSystemMessage(
+            Component.translatable("player-trade.chat.request_sent", target.getName()).withStyle(ChatFormatting.GREEN)
+        );
+        // Asked in the tray. In chat this was one [Accept] and nothing else: saying no meant
+        // ignoring it until it timed out, which is not an answer, it is waiting.
+        PandoricalApi.notices().offer(target, new NoticeApi.Notice(
+            noticeId(senderId), NOTICE_KIND, "minecraft:emerald",
+            Component.translatable("player-trade.chat.trade_request", sender.getName()).getString(),
+            List.of(new NoticeApi.Choice("accept", "minecraft:emerald", "Accept"),
+                new NoticeApi.Choice("decline", "minecraft:barrier", "Decline")),
+            (int) (TradeRequest.EXPIRATION_MS / 1000L)));
+    }
+
+    private void file(TradeRequest request) {
+        this.pendingRequests.computeIfAbsent(request.targetId(), asked -> new ConcurrentHashMap<>()).put(request.senderId(), request);
+    }
+
+    /** The live request this one has in to that one, or null. */
+    private TradeRequest standing(UUID askedId, UUID askerId) {
+        TradeRequest request = this.pendingRequests.getOrDefault(askedId, Map.of()).get(askerId);
+        return request == null || request.isExpired() ? null : request;
+    }
+
+    /** A request answered, however it came to be: gone from here and from the tray it was waiting in. */
+    private void drop(ServerPlayer asked, UUID askerId) {
+        Map<UUID, TradeRequest> waiting = this.pendingRequests.get(asked.getUUID());
+        if (waiting != null) waiting.remove(askerId);
+        if (askerId.equals(TradeSession.SERVER_UUID)) this.pendingServerItems.remove(asked.getUUID());
+        PandoricalApi.notices().withdraw(asked, NOTICE_KIND, noticeId(askerId));
+    }
+
+    /** Whether {@code target} has a live request in to {@code sender} right now. */
+    public boolean offeredUs(UUID senderId, UUID targetId) {
+        return standing(senderId, targetId) != null;
     }
 
     /** Whether the request we are about to send is one we already have standing to this player. */
     private boolean alreadyAsked(UUID senderId, UUID targetId) {
-        TradeRequest standing = this.pendingRequests.get(targetId);
-        return standing != null && !standing.isExpired() && standing.senderId().equals(senderId);
+        return standing(targetId, senderId) != null;
     }
 
     /** Seconds left on the request standing against this target, for telling the sender to wait. */
-    private long secondsLeft(UUID targetId) {
-        TradeRequest standing = this.pendingRequests.get(targetId);
+    private long secondsLeft(UUID targetId, UUID senderId) {
+        TradeRequest standing = standing(targetId, senderId);
         if (standing == null) return 0;
         long remaining = standing.timestamp() + TradeRequest.EXPIRATION_MS - System.currentTimeMillis();
         return Math.max(1, (remaining + 999) / 1000);
@@ -242,8 +265,10 @@ public class TradeManager {
 
     /** One question per asker, so asking twice replaces rather than stacks. */
     private static String noticeId(UUID senderId) {
-        return "trade-" + senderId;
+        return NOTICE_ID + senderId;
     }
+
+    private static final String NOTICE_ID = "trade-";
 
     /**
      * Answers coming back from the tray.
@@ -252,8 +277,8 @@ public class TradeManager {
      */
     public void listen() {
         PandoricalApi.notices().onChoice(NOTICE_KIND, (player, noticeId, choiceId) -> {
-            TradeRequest request = this.pendingRequests.get(player.getUUID());
-            if (request == null || request.isExpired()) return;
+            TradeRequest request = standing(player.getUUID(), UUID.fromString(noticeId.substring(NOTICE_ID.length())));
+            if (request == null) return;
             MinecraftServer server = player.level().getServer();
             boolean fromServer = request.senderId().equals(TradeSession.SERVER_UUID);
             ServerPlayer sender = fromServer ? null : server.getPlayerList().getPlayer(request.senderId());
@@ -266,8 +291,7 @@ public class TradeManager {
             }
             // Declining, which chat never offered: the request goes, and the asker is told rather
             // than left watching a timeout they cannot tell from someone being away from the keyboard.
-            this.pendingRequests.remove(player.getUUID());
-            this.pendingServerItems.remove(player.getUUID());
+            drop(player, request.senderId());
             if (sender != null) {
                 sender.sendSystemMessage(Component.translatable("player-trade.chat.request_declined",
                     player.getName()).withStyle(ChatFormatting.GRAY));
@@ -277,36 +301,35 @@ public class TradeManager {
 
     public void acceptTradeRequest(ServerPlayer acceptor, String senderName, MinecraftServer server) {
         UUID acceptorId = acceptor.getUUID();
-        TradeRequest request = this.pendingRequests.get(acceptorId);
-        if (request != null && !request.isExpired()) {
-            if (request.senderId().equals(TradeSession.SERVER_UUID) && senderName.equalsIgnoreCase("Server")) {
-                this.acceptServerTradeRequest(acceptor, server);
-            } else {
-                ServerPlayer sender = server.getPlayerList().getPlayer(request.senderId());
-                if (sender == null) {
-                    acceptor.sendSystemMessage(Component.translatable("player-trade.chat.request_expired").withStyle(ChatFormatting.RED));
-                    this.pendingRequests.remove(acceptorId);
-                } else if (sender.getName().getString().equalsIgnoreCase(senderName)) {
-                    if (onLoan(acceptor, sender)) {
-                        // The request stands: it can still be taken up once the loan is over.
-                    } else if (!this.isInTrade(acceptorId) && !this.isInTrade(request.senderId())) {
-                        this.pendingRequests.remove(acceptorId);
-                        this.startTrade(sender, acceptor);
-                    } else {
-                        acceptor.sendSystemMessage(
-                            Component.translatable("player-trade.chat.player_busy", sender.getName()).withStyle(ChatFormatting.RED)
-                        );
-                        this.pendingRequests.remove(acceptorId);
-                    }
-                } else {
-                    // The request stands; it is from somebody else.
-                    acceptor.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.not_from",
-                        "No trade request from %s. Yours is from %s.", senderName, sender.getName()).withStyle(ChatFormatting.RED));
-                }
-            }
-        } else {
+        if (senderName.equalsIgnoreCase("Server") && standing(acceptorId, TradeSession.SERVER_UUID) != null) {
+            this.acceptServerTradeRequest(acceptor, server);
+            return;
+        }
+        ServerPlayer sender = null;
+        ServerPlayer another = null;
+        for (UUID askerId : this.pendingRequests.getOrDefault(acceptorId, Map.of()).keySet()) {
+            ServerPlayer asker = standing(acceptorId, askerId) == null ? null : server.getPlayerList().getPlayer(askerId);
+            if (asker == null) continue;
+            if (asker.getName().getString().equalsIgnoreCase(senderName)) sender = asker;
+            else another = asker;
+        }
+        if (sender == null && another != null) {
+            // The request stands; it is from somebody else.
+            acceptor.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.not_from",
+                "No trade request from %s. Yours is from %s.", senderName, another.getName()).withStyle(ChatFormatting.RED));
+        } else if (sender == null) {
             acceptor.sendSystemMessage(Component.translatable("player-trade.chat.request_expired").withStyle(ChatFormatting.RED));
-            this.pendingRequests.remove(acceptorId);
+        } else if (onLoan(acceptor, sender)) {
+            // The request stands: it can still be taken up once the loan is over.
+        } else {
+            drop(acceptor, sender.getUUID());
+            if (this.isInTrade(acceptorId) || this.isInTrade(sender.getUUID())) {
+                acceptor.sendSystemMessage(
+                    Component.translatable("player-trade.chat.player_busy", sender.getName()).withStyle(ChatFormatting.RED)
+                );
+            } else {
+                this.startTrade(sender, acceptor);
+            }
         }
     }
 
@@ -525,7 +548,7 @@ public class TradeManager {
     }
 
     public void cleanupExpiredRequests() {
-        this.pendingRequests.entrySet().removeIf(entry -> entry.getValue().isExpired());
+        this.pendingRequests.values().forEach(waiting -> waiting.values().removeIf(TradeRequest::isExpired));
     }
 
     /**
@@ -550,7 +573,7 @@ public class TradeManager {
         if (PandoricalApi.isClosed(target)) return false;
         if (!this.isInTrade(targetId)) {
             TradeRequest request = new TradeRequest(TradeSession.SERVER_UUID, targetId, System.currentTimeMillis());
-            this.pendingRequests.put(targetId, request);
+            file(request);
             this.pendingServerItems.put(targetId, items);
             PandoricalApi.notices().offer(target, new NoticeApi.Notice(
                 noticeId(TradeSession.SERVER_UUID), NOTICE_KIND, "minecraft:chest",
@@ -565,15 +588,12 @@ public class TradeManager {
 
     public void acceptServerTradeRequest(ServerPlayer acceptor, MinecraftServer server) {
         UUID acceptorId = acceptor.getUUID();
-        TradeRequest request = this.pendingRequests.get(acceptorId);
-        if (request == null || request.isExpired() || !request.senderId().equals(TradeSession.SERVER_UUID)) {
+        if (standing(acceptorId, TradeSession.SERVER_UUID) == null) {
             acceptor.sendSystemMessage(Component.translatable("player-trade.chat.request_expired").withStyle(ChatFormatting.RED));
-            this.pendingRequests.remove(acceptorId);
-            this.pendingServerItems.remove(acceptorId);
+            drop(acceptor, TradeSession.SERVER_UUID);
         } else if (this.isInTrade(acceptorId)) {
             acceptor.sendSystemMessage(Component.translatable("player-trade.chat.already_trading").withStyle(ChatFormatting.RED));
-            this.pendingRequests.remove(acceptorId);
-            this.pendingServerItems.remove(acceptorId);
+            drop(acceptor, TradeSession.SERVER_UUID);
         } else if (onLoan(acceptor)) {
             // The offer stands, to be taken once what they carry is their own again.
         } else if (PandoricalApi.isClosed(acceptor)) {
@@ -581,13 +601,12 @@ public class TradeManager {
             acceptor.sendSystemMessage(Component.translatableWithFallback("player-trade.chat.sealed_self",
                 "Nothing can be traded from where you are.").withStyle(ChatFormatting.RED));
         } else {
-            List<ItemStack> items = this.pendingServerItems.remove(acceptorId);
+            List<ItemStack> items = this.pendingServerItems.get(acceptorId);
+            drop(acceptor, TradeSession.SERVER_UUID);
             if (items != null && !items.isEmpty()) {
-                this.pendingRequests.remove(acceptorId);
                 this.startServerTrade(acceptor, items);
             } else {
                 acceptor.sendSystemMessage(Component.translatable("player-trade.chat.request_expired").withStyle(ChatFormatting.RED));
-                this.pendingRequests.remove(acceptorId);
             }
         }
     }
