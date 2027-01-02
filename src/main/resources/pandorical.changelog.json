@@ -4,6 +4,9 @@
 	],
 	"group": "Together",
 	"versions": {
+		"1.3.14": [
+			"Offering a trade to somebody who has just offered you one takes theirs off your screen as it starts, and two offers at once are each answered on their own."
+		],
 		"1.3.13": [
 			"What a trade hands back is exactly what you put in, however full your pack is."
 		],
